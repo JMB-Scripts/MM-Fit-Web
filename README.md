@@ -33,10 +33,14 @@ To streamline practical biochemistry sessions (TD) and eliminate manual data ent
 
 ## Workflow
 1. **1- Paste from Excel** — paste tab-separated kinetic data ([S]0 v01 v02 ...).
-2. **2-MM-Fit** — perform Michaelis–Menten fitting and display residuals with the ±10% tolerance region.
+2. **2-MM-Fit** — perform Michaelis–Menten fitting and display residuals with the ±10% tolerance region (width adjustable in ⚙ Settings).
 4. **3-LB plot** — display the Lineweaver–Burk transformation and linear regression.
 6. Use the **Exclude** checkbox on individual data points when a point should not be included in the fit.
-7. **Set Units** you can now add units with upperscript (^) or lowerscript (_) i.e. mol.L^-1 gives mol.L<sup>-1</sup>
+7. **⚙ Settings** (v6.8, desktop and mobile pages):
+   * **Units** of the axes, with superscript (^) or subscript (_), i.e. mol.L^-1 gives mol.L<sup>-1</sup>
+   * **Series colors**: "Random colors" draws a new palette; ◀ Previous / Next ▶ go back to a palette tried before
+   * **Cone width**: ± % of the fitted value (10% by default); it is also the outlier threshold
+   * **Red circles** around the outliers can be hidden; outliers stay in red in the printed table and in "Exclude data"
 8. Use the **Print report** to print the report
 9. **Reset** — restore the default data.
 

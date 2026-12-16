@@ -123,6 +123,17 @@
     .ex-wrap td.outlier span { color: red; font-weight: bold; }
     .modal-btns { display: flex; gap: 10px; margin-top: 12px; }
     .btn-cancel { background: #708090; }
+    .ex-row { display: flex; gap: 10px; margin-bottom: 15px; }
+    .ex-row .btn-ex { margin-bottom: 0; }
+    .set-group { border: 1px solid #ddd; border-radius: 8px; padding: 6px 10px 10px; margin: 8px 0 0; }
+    .set-group legend { font-weight: bold; font-size: 14px; color: var(--mm-blue); padding: 0 4px; }
+    .set-input { width: 100%; box-sizing: border-box; padding: 8px; font-size: 16px; border: 1px solid #ccc; border-radius: 6px; margin-top: 3px; }
+    .set-label { display: block; font-size: 13px; font-weight: bold; margin-top: 6px; }
+    .swatches { display: flex; gap: 4px; align-items: center; margin-bottom: 8px; }
+    .swatch { width: 24px; height: 18px; border: 1px solid #555; border-radius: 3px; }
+    .color-nav { display: flex; gap: 6px; }
+    .color-nav button { padding: 10px 4px; font-size: 13px; background: #708090; }
+    .color-nav button:disabled { opacity: 0.45; }
 
     #plot { height: max(480px, 78vh); flex-shrink: 0; width: 100%; border-radius: 8px; overflow: hidden; background: white; border: 1px solid #ddd; }
 
@@ -186,7 +197,7 @@
 </script>
 
 <div class="header">
-  <h1>MM-Fit <span style="font-weight: 300;">Mobile</span> <span style="font-weight: 300; font-size: 0.6em;">v6.7</span></h1>
+  <h1>MM-Fit <span style="font-weight: 300;">Mobile</span> <span style="font-weight: 300; font-size: 0.6em;">v6.8</span></h1>
   <span class="badge">OCR Scanner</span>
 </div>
 
@@ -211,7 +222,10 @@
       <button id="btn-lb" class="btn-lb">LB Plot</button>
       <button id="btn-clear" class="btn-clear" aria-label="Clear all">🗑️</button>
     </div>
-    <button id="btn-ex" class="btn-ex">Exclude data</button>
+    <div class="ex-row">
+      <button id="btn-ex" class="btn-ex">Exclude data</button>
+      <button id="btn-settings" class="btn-ex">⚙ Settings</button>
+    </div>
 
     <div id="results" class="results-card">
       <div style="margin-bottom: 5px; color: #666; font-size: 12px; text-transform: uppercase;">Model Results</div>
@@ -229,11 +243,50 @@
 <div id="ex-modal" class="modal hidden">
   <div class="modal-content">
     <h3>Exclude Data Points</h3>
-    <div class="modal-hint">Check the points to exclude from the fit (per series). Values in <b style="color:red;">red</b> are outside the ±10% cone of the last MM fit.</div>
+    <div class="modal-hint">Check the points to exclude from the fit (per series). Values in <b style="color:red;">red</b> are outside the ±<span id="ex-pct">10</span>% cone of the last MM fit.</div>
     <div id="ex-wrap" class="ex-wrap"></div>
     <div class="modal-btns">
       <button id="btn-ex-cancel" class="btn-cancel">Cancel</button>
       <button id="btn-ex-apply" class="btn-mm">Apply and Re-Fit</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings modal (units, colors, cone, outlier circles) -->
+<div id="set-modal" class="modal hidden">
+  <div class="modal-content" style="overflow-y: auto;">
+    <h3>Settings</h3>
+    <fieldset class="set-group">
+      <legend>Units</legend>
+      <div class="modal-hint" style="margin: 0;">'_' for subscript, '^' for superscript: µmol.L^-1.s^-1 gives µmol.L<sup>-1</sup>.s<sup>-1</sup></div>
+      <label class="set-label">X axis unit ([S]₀)<input type="text" id="x-unit-input" class="set-input" placeholder="e.g. µM" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
+      <label class="set-label">Y axis unit (v₀)<input type="text" id="y-unit-input" class="set-input" placeholder="e.g. µmol.min^-1" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
+    </fieldset>
+    <fieldset class="set-group">
+      <legend>Series colors</legend>
+      <div class="swatches"><span id="swatches" style="display: flex; gap: 4px;"></span>
+        <span id="palette-label" style="margin-left: auto; font-size: 12px; color: #666;"></span></div>
+      <div class="color-nav">
+        <button id="btn-prev-colors">◀ Previous</button>
+        <button id="btn-random-colors">🎲 Random</button>
+        <button id="btn-next-colors">Next ▶</button>
+      </div>
+      <div class="modal-hint" style="margin: 6px 0 0;">Applied to the plot right away: try them, then go back with ◀ Previous.</div>
+    </fieldset>
+    <fieldset class="set-group">
+      <legend>Residuals</legend>
+      <label style="font-size: 14px;">Cone width: ±
+        <input type="number" id="cone-input" min="0.5" max="100" step="1" inputmode="decimal" style="width: 70px; padding: 6px; font-size: 16px;"> %
+      </label>
+      <div class="modal-hint" style="margin: 2px 0 0;">of the fitted value (default 10 %)</div>
+      <label style="font-size: 14px; display: flex; gap: 8px; align-items: center; margin-top: 8px;">
+        <input type="checkbox" id="circles-input" style="width: 20px; height: 20px;"> Circle the outliers in red
+      </label>
+      <div class="modal-hint" style="margin: 4px 0 0;">Outliers stay in red in 'Exclude data', even when the circles are hidden.</div>
+    </fieldset>
+    <div class="modal-btns">
+      <button id="btn-set-cancel" class="btn-cancel">Cancel</button>
+      <button id="btn-set-apply" class="btn-mm">Apply</button>
     </div>
   </div>
 </div>
@@ -322,9 +375,40 @@ def lin_fit(x, y):
         intercept_stderr = stderr * np.sqrt(ssxm + xm**2)
     return SimpleNamespace(slope=slope, intercept=intercept, rvalue=r, stderr=stderr, intercept_stderr=intercept_stderr)
 
-COLORS = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#8c564b"]
+# Palette (matplotlib tab10, as in the desktop version). "Random colors" shuffles it;
+# every palette drawn is kept in color_history to go back to a previous one.
+BASE_COLORS = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd",
+               "#8c564b", "#e377c2", "#7f7f7f", "#bcbd22", "#17becf"]
+COLORS = list(BASE_COLORS)
+color_history = [list(BASE_COLORS)]
 MARKERS = ["circle", "diamond", "triangle-up", "square", "triangle-down", "star"]
-MAX_SERIES = len(COLORS)
+MAX_SERIES = 6
+
+# Settings window (v6.8): units, colors, cone width (= outlier threshold) and red circles
+settings = {"x_unit": "", "y_unit": "", "cone_pct": 10.0, "circles": True, "color_pos": 0, "start_pos": 0}
+
+def cone_frac(): return settings["cone_pct"] / 100.0
+def pct_txt(): return f"{settings['cone_pct']:g}"
+
+def is_outlier(v_val, v_th):
+    """Outside the cone: |v - v_fit| > cone width x |v_fit|."""
+    return v_th != 0 and abs(v_val - v_th) > cone_frac() * abs(v_th)
+
+def default_colors():
+    """Single series: the usual mobile colors, until other colors are chosen in Settings."""
+    return settings["color_pos"] == 0
+
+def format_units_html(text):
+    """'^' and '_' -> <sup> and <sub> (Plotly and HTML)."""
+    if not text: return ""
+    res = re.sub(r'\^([-\d\w]+)', r'<sup>\1</sup>', text)
+    return re.sub(r'_([-\d\w]+)', r'<sub>\1</sub>', res)
+
+def unit_title(name, unit, inverse=False):
+    u = format_units_html(unit)
+    if not u:
+        return name
+    return f"{name} (1 / {u})" if inverse else f"{name} ({u})"
 EMPTY_ROWS = 5
 
 # Example datasets: the "Example data" button cycles through this list. Add more dicts to add examples.
@@ -649,6 +733,7 @@ def load_example(e):
 def clear_all(e):
     js("#data-input").value = ""
     state.update({"names": ["V0"], "units": "", "mode": "mm"})
+    settings.update({"x_unit": "", "y_unit": ""})
     load_grid(empty_grid(1), ["V0"])
     window.Plotly.purge("plot")
     js("#plot").style.height = ""
@@ -764,11 +849,12 @@ def tickfmt(*arrays):
     m = float(np.max(vals))
     return "" if 1e-2 <= m < 1e4 else ".2e"
 
-def fmt_pm(val, se):
-    """'1.23e-06 ± 4.5e-08 (4%)' as in v6.7 legends."""
+def fmt_pm(val, se, unit=""):
+    """'1.23e-06 unit ± 4.5e-08 (4%)' as in v6.8 legends."""
     rse = abs(se / val) * 100 if val != 0 and np.isfinite(se) else float("inf")
     rse_txt = f"{rse:.0f}%" if np.isfinite(rse) else "∞"
-    return f"<span class='res-val'>{fmt_num(val, 3)}</span> ± {fmt_num(se, 2)} ({rse_txt})"
+    u = format_units_html(unit)
+    return f"<span class='res-val'>{fmt_num(val, 3)}</span>{' ' + u if u else ''} ± {fmt_num(se, 2)} ({rse_txt})"
 
 def show_results(rows, note=""):
     """rows: list of (j, vmax, vmax_se, km, km_se, r2)."""
@@ -777,7 +863,7 @@ def show_results(rows, note=""):
         color = COLORS[j % len(COLORS)]
         html += (f"<div style='margin-bottom:6px;'><b style='color:{color};'>● {esc(series_name(j))}</b> "
                  f"<span style='font-size:12px; color:#666;'>R² = {r2:.3f}</span><br>"
-                 f"Vmax = {fmt_pm(vmax, vmax_se)}<br>Km &nbsp;= {fmt_pm(km, km_se)}</div>")
+                 f"Vmax = {fmt_pm(vmax, vmax_se, settings['y_unit'])}<br>Km &nbsp;= {fmt_pm(km, km_se, settings['x_unit'])}</div>")
     if state["units"]:
         note = f"Units: {esc(state['units'])}" + ("<br>" + note if note else "")
     if note:
@@ -799,6 +885,8 @@ def process_and_plot_mm(e):
     s_max = float(np.max(s_all))
     s_plot = np.linspace(0, s_max * 1.2, 100)
     multi = nser_ > 1
+    plain = not multi and default_colors()      # single series with the usual mobile colors
+    cone, pct = cone_frac(), pct_txt()
 
     traces, rows, failed = [], [], []
     state["fits"] = {}
@@ -833,18 +921,18 @@ def process_and_plot_mm(e):
         ya = f"y{len(rows) + 1}"      # own residual panel for each series
 
         v_plot = michaelis_menten(s_plot, vmax, km)
-        tolerance = 0.10 * v_plot
-        pt_color = color if multi else "#333"
-        res_color = color if multi else "#D4AC0D"
-        cone_color = color if multi else "#D4AC0D"
-        fit_color = color if multi else "#5DC8A2"
+        tolerance = cone * np.abs(v_plot)
+        pt_color = "#333" if plain else color
+        res_color = "#D4AC0D" if plain else color
+        cone_color = "#D4AC0D" if plain else color
+        fit_color = "#5DC8A2" if plain else color
 
         traces += [
             {"x": s.tolist(), "y": v.tolist(), "mode": "markers", "name": name if multi else "Data", "legendgroup": name,
              "marker": {"color": pt_color, "symbol": marker, "size": 9}, "xaxis": "x", "yaxis": "y"},
             {"x": s_plot.tolist(), "y": v_plot.tolist(), "mode": "lines", "name": "Fit", "legendgroup": name, "showlegend": not multi,
              "line": {"color": fit_color, "width": 3 if not multi else 2}, "hoverinfo": "skip", "xaxis": "x", "yaxis": "y"},
-            # ±10% cone (residual panel)
+            # ± cone width (residual panel)
             {"x": s_plot.tolist() + s_plot[::-1].tolist(), "y": tolerance.tolist() + (-tolerance[::-1]).tolist(), "type": "scatter",
              "fill": "toself", "fillcolor": cone_color, "opacity": 0.15, "line": {"width": 0},
              "showlegend": False, "hoverinfo": "skip", "legendgroup": name, "xaxis": "x", "yaxis": ya},
@@ -852,16 +940,16 @@ def process_and_plot_mm(e):
              "marker": {"color": res_color, "symbol": marker, "size": 8},
              "hovertemplate": f"<b>{name} residual</b><br>[S]₀: %{{x:.2e}}<br>Res: %{{y:.2e}}<extra></extra>", "xaxis": "x", "yaxis": ya},
         ]
-        # Red circle around residuals outside the 10% cone (as in v6.7)
-        out_mask = np.abs(residuals) > 0.10 * v_calc
-        if np.any(out_mask):
+        # Red circle around residuals outside the cone (can be hidden in Settings)
+        out_mask = np.abs(residuals) > cone * np.abs(v_calc)
+        if settings["circles"] and np.any(out_mask):
             traces.append({"x": s[out_mask].tolist(), "y": residuals[out_mask].tolist(), "mode": "markers", "showlegend": False, "legendgroup": name,
                            "marker": {"symbol": "circle-open", "size": 16, "color": "red", "line": {"color": "red", "width": 1.5}},
-                           "hovertemplate": f"<b>{name} residual &gt;10%</b><br>[S]₀: %{{x:.2e}}<br>Res: %{{y:.2e}}<extra></extra>",
+                           "hovertemplate": f"<b>{name} residual &gt;{pct}%</b><br>[S]₀: %{{x:.2e}}<br>Res: %{{y:.2e}}<extra></extra>",
                            "xaxis": "x", "yaxis": ya})
         # Excluded points: crosses on the MM plot and on the residuals
         if len(s_ex) > 0:
-            ex_color = color if multi else "#999"
+            ex_color = "#999" if plain else color
             v_calc_ex = michaelis_menten(s_ex, vmax, km)
             res_ex = v_ex - v_calc_ex
             traces.append({"x": s_ex.tolist(), "y": v_ex.tolist(), "mode": "markers", "name": "Excluded", "legendgroup": name, "showlegend": not multi,
@@ -870,11 +958,11 @@ def process_and_plot_mm(e):
                            "marker": {"color": ex_color, "symbol": "x", "size": 9, "line": {"width": 2}},
                            "hovertemplate": f"<b>{name} excluded residual</b><br>[S]₀: %{{x:.2e}}<br>Res: %{{y:.2e}}<extra></extra>",
                            "xaxis": "x", "yaxis": ya})
-            out_ex = np.abs(res_ex) > 0.10 * v_calc_ex
-            if np.any(out_ex):
+            out_ex = np.abs(res_ex) > cone * np.abs(v_calc_ex)
+            if settings["circles"] and np.any(out_ex):
                 traces.append({"x": s_ex[out_ex].tolist(), "y": res_ex[out_ex].tolist(), "mode": "markers", "showlegend": False, "legendgroup": name, "opacity": 0.7,
                                "marker": {"symbol": "circle-open", "size": 16, "color": "red", "line": {"color": "red", "width": 1.5}},
-                               "hovertemplate": f"<b>{name} excluded residual &gt;10%</b><br>[S]₀: %{{x:.2e}}<br>Res: %{{y:.2e}}<extra></extra>",
+                               "hovertemplate": f"<b>{name} excluded residual &gt;{pct}%</b><br>[S]₀: %{{x:.2e}}<br>Res: %{{y:.2e}}<extra></extra>",
                                "xaxis": "x", "yaxis": ya})
     
     if not rows:
@@ -903,10 +991,10 @@ def process_and_plot_mm(e):
     layout = {
         "margin": {"l": 65, "r": 20, "t": 30, "b": 45},
         "legend": {"orientation": "h", "yanchor": "bottom", "y": 1.02, "xanchor": "right", "x": 1},
-        "xaxis": {"title": "[S]₀", "zeroline": True, "tickformat": tickfmt(s_all), "fixedrange": True, "anchor": f"y{n + 1}"},
+        "xaxis": {"title": unit_title("[S]₀", settings["x_unit"]), "zeroline": True, "tickformat": tickfmt(s_all), "fixedrange": True, "anchor": f"y{n + 1}"},
         
         # ---> AJOUTER "range": [0, y_axis_max] À LA FIN DE CETTE LIGNE <---
-        "yaxis": {"title": {"text": "v₀", "standoff": 8}, "automargin": True, "zeroline": True,
+        "yaxis": {"title": {"text": unit_title("v₀", settings["y_unit"]), "standoff": 8}, "automargin": True, "zeroline": True,
                   "domain": [1 - MAIN_PX / total, 1], "tickformat": yfmt, "fixedrange": True, "range": [0, y_axis_max]},
     }
     top = 1 - (MAIN_PX + GAP_PX) / total
@@ -940,6 +1028,7 @@ def process_and_plot_lb(e):
     state["mode"] = "lb"
     nser_ = V.shape[1]
     multi = nser_ > 1
+    plain = not multi and default_colors()      # single series with the usual mobile colors
 
     traces, rows, failed, x_ints, x_max_all = [], [], [], [], []
     fits, all_x, all_y = [], [], []
@@ -970,11 +1059,11 @@ def process_and_plot_lb(e):
         all_y.append(y)
 
         traces.append({"x": x.tolist(), "y": y.tolist(), "mode": "markers", "name": name if multi else "Data", "legendgroup": name,
-                       "marker": {"color": color if multi else "#333", "symbol": marker, "size": 10}})
+                       "marker": {"color": "#333" if plain else color, "symbol": marker, "size": 10}})
         if np.any(ex):
             traces.append({"x": (1.0 / s_all[ex]).tolist(), "y": (1.0 / V[ex, j]).tolist(), "mode": "markers", "name": "Excluded",
                            "legendgroup": name, "showlegend": not multi, "opacity": 0.6,
-                           "marker": {"color": color if multi else "#999", "symbol": "x", "size": 10, "line": {"width": 2}}})
+                           "marker": {"color": "#999" if plain else color, "symbol": "x", "size": 10, "line": {"width": 2}}})
 
     if not rows:
         window.alert("Lineweaver-Burk fit not possible:\n" + "\n".join(re.sub("&gt;", ">", f) for f in failed))
@@ -985,12 +1074,12 @@ def process_and_plot_lb(e):
     for j, fit in fits:
         traces.append({"x": xx.tolist(), "y": (fit.intercept + fit.slope * xx).tolist(), "mode": "lines",
                        "name": "Linear Fit", "legendgroup": esc(series_name(j)), "showlegend": not multi, "hoverinfo": "skip",
-                       "line": {"color": COLORS[j % len(COLORS)] if multi else "#5B88A5", "width": 3 if not multi else 2}})
+                       "line": {"color": "#5B88A5" if plain else COLORS[j % len(COLORS)], "width": 3 if not multi else 2}})
 
     layout = {
         "margin": {"l": 65, "r": 20, "t": 30, "b": 50},
-        "xaxis": {"title": "1 / [S]₀", "zeroline": True, "zerolinecolor": "#000", "tickformat": tickfmt(*all_x), "fixedrange": True},
-        "yaxis": {"title": "1 / v₀", "zeroline": True, "zerolinecolor": "#000", "tickformat": tickfmt(*all_y), "fixedrange": True},
+        "xaxis": {"title": unit_title("1 / [S]₀", settings["x_unit"], inverse=True), "zeroline": True, "zerolinecolor": "#000", "tickformat": tickfmt(*all_x), "fixedrange": True},
+        "yaxis": {"title": unit_title("1 / v₀", settings["y_unit"], inverse=True), "zeroline": True, "zerolinecolor": "#000", "tickformat": tickfmt(*all_y), "fixedrange": True},
         "legend": {"orientation": "h", "yanchor": "bottom", "y": 1.02, "xanchor": "right", "x": 1}
     }
     js("#plot").style.height = ""          # back to the CSS height (MM may have enlarged it)
@@ -1026,7 +1115,7 @@ def open_exclusion(e):
             if j in fits:
                 vmax, km = fits[j]
                 v_th = michaelis_menten(s_all[i], vmax, km) if (km + s_all[i]) > 0 else 0
-                if v_th != 0 and abs(v_val - v_th) > 0.10 * abs(v_th):
+                if is_outlier(v_val, v_th):
                     cls = " class='outlier'"
             chk = "checked" if excluded[i, j] else ""
             html += (f"<td{cls}><label class='ex-cell'><input type='checkbox' class='ex-cb' data-row='{idx[i]}' data-col='{j}' {chk}>"
@@ -1034,6 +1123,7 @@ def open_exclusion(e):
         html += "</tr>"
     html += "</tbody></table>"
     js("#ex-wrap").innerHTML = html
+    js("#ex-pct").innerText = pct_txt()
     js("#ex-modal").classList.remove("hidden")
 
 def close_exclusion(e):
@@ -1051,6 +1141,86 @@ def apply_exclusion(e):
         process_and_plot_lb(e)
     else:
         process_and_plot_mm(e)
+
+# --- SETTINGS DIALOG ---
+def plot_shown():
+    return js("#results").classList.contains("visible")
+
+def refresh_plot():
+    """Draw again the plot shown (MM or LB) with the current settings."""
+    if not plot_shown():
+        return
+    if state["mode"] == "lb":
+        process_and_plot_lb(None)
+    else:
+        process_and_plot_mm(None)
+
+def set_color_pos(pos):
+    global COLORS
+    settings["color_pos"] = pos
+    COLORS = list(color_history[pos])
+
+def update_color_widgets():
+    n = max(1, min(nser(), MAX_SERIES))
+    pos = settings["color_pos"]
+    js("#swatches").innerHTML = "".join(f"<span class='swatch' style='background:{COLORS[i]};'></span>" for i in range(n))
+    js("#palette-label").innerText = f"Colors {pos + 1} / {len(color_history)}" + (" (default)" if pos == 0 else "")
+    js("#btn-prev-colors").disabled = pos <= 0
+    js("#btn-next-colors").disabled = pos >= len(color_history) - 1
+
+def change_colors(step):
+    if step == "random":
+        colors = list(BASE_COLORS)
+        for _ in range(20):                  # a palette different from the current one
+            np.random.shuffle(colors)
+            if colors != COLORS:
+                break
+        color_history.append(colors)
+        set_color_pos(len(color_history) - 1)
+    else:
+        pos = settings["color_pos"] + step
+        if 0 <= pos < len(color_history):
+            set_color_pos(pos)
+    update_color_widgets()
+    render_table()                           # series names are written in their color
+    refresh_plot()                           # colors are applied right away, to try them
+
+def open_settings(e):
+    settings["start_pos"] = settings["color_pos"]
+    js("#x-unit-input").value = settings["x_unit"]
+    js("#y-unit-input").value = settings["y_unit"]
+    js("#cone-input").value = pct_txt()
+    js("#circles-input").checked = settings["circles"]
+    update_color_widgets()
+    js("#set-modal").classList.remove("hidden")
+
+def apply_settings(e):
+    settings["x_unit"] = js("#x-unit-input").value.strip()
+    settings["y_unit"] = js("#y-unit-input").value.strip()
+    try:
+        value = float(str(js("#cone-input").value).replace(",", "."))
+        if 0 < value <= 100:
+            settings["cone_pct"] = value
+    except ValueError:
+        pass
+    settings["circles"] = bool(js("#circles-input").checked)
+    js("#set-modal").classList.add("hidden")
+    refresh_plot()
+
+def cancel_settings(e):
+    # Cancel: back to the colors used when the window was opened
+    js("#set-modal").classList.add("hidden")
+    if settings["color_pos"] != settings["start_pos"]:
+        set_color_pos(settings["start_pos"])
+        render_table()
+        refresh_plot()
+
+js("#btn-settings").addEventListener("click", create_proxy(open_settings))
+js("#btn-set-apply").addEventListener("click", create_proxy(apply_settings))
+js("#btn-set-cancel").addEventListener("click", create_proxy(cancel_settings))
+js("#btn-prev-colors").addEventListener("click", create_proxy(lambda e: change_colors(-1)))
+js("#btn-next-colors").addEventListener("click", create_proxy(lambda e: change_colors(1)))
+js("#btn-random-colors").addEventListener("click", create_proxy(lambda e: change_colors("random")))
 
 js("#data-input").addEventListener("paste", create_proxy(on_paste))
 js("#btn-import").addEventListener("click", _import_proxy)

@@ -80,6 +80,15 @@
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 200; }
     .modal-content { background: white; padding: 20px; border-radius: 8px; width: 90%; max-width: 650px; max-height: 90vh; display: flex; flex-direction: column; }
     .ex-cb { transform: scale(1.2); cursor: pointer; }
+    .set-group { border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px 10px; margin-top: 10px; }
+    .set-group legend { font-weight: bold; font-size: 14px; padding: 0 4px; }
+    .set-hint { font-size: 11px; color: #666; margin: 6px 0 0; }
+    .set-input { width: 100%; padding: 7px; margin-top: 4px; border: 1px solid #ccc; border-radius: 4px; }
+    .swatches { display: flex; gap: 4px; align-items: center; margin-bottom: 6px; }
+    .swatch { width: 26px; height: 18px; border: 1px solid #555; border-radius: 3px; }
+    .color-nav { display: flex; gap: 6px; }
+    .color-nav button { margin: 0; }
+    .color-nav button:disabled { opacity: 0.45; cursor: default; }
 
     @media (max-width: 900px) {
       .layout { grid-template-columns: 1fr; }
@@ -153,31 +162,54 @@
   </div>
 </div>
 
-<!-- Modal Units Dialog -->
-<div id="units-modal" class="modal hidden">
-  <div class="modal-content" style="max-width: 400px;">
-    <h3>Set Units</h3>
-    <p style="font-size: 12px; color: #666; margin-top: 5px;">
-      <i>Tip: use '_' for subscript and '^' for superscript.<br>Example: µmol.L^-1.s^-1 gives µmol.L<sup>-1</sup>.s<sup>-1</sup></i>
-    </p>
-    <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 15px;">
-      <label style="font-size: 14px; font-weight: bold;">X axis unit ([S]0): 
-        <input type="text" id="x-unit-input" style="width: 100%; padding: 7px; margin-top: 5px; border: 1px solid #ccc; border-radius: 4px;" placeholder="e.g. µM">
+<!-- Modal Settings Dialog (units, colors, cone, outlier circles) -->
+<div id="settings-modal" class="modal hidden">
+  <div class="modal-content" style="max-width: 470px; overflow-y: auto;">
+    <h3>Settings</h3>
+    <fieldset class="set-group">
+      <legend>Units</legend>
+      <p class="set-hint" style="margin-top: 0;">
+        <i>Tip: use '_' for subscript and '^' for superscript.<br>Example: µmol.L^-1.s^-1 gives µmol.L<sup>-1</sup>.s<sup>-1</sup></i>
+      </p>
+      <label style="font-size: 13px; font-weight: bold; display: block; margin-top: 8px;">X axis unit ([S]0):
+        <input type="text" id="x-unit-input" class="set-input" placeholder="e.g. µM">
       </label>
-      <label style="font-size: 14px; font-weight: bold;">Y axis unit (v0): 
-        <input type="text" id="y-unit-input" style="width: 100%; padding: 7px; margin-top: 5px; border: 1px solid #ccc; border-radius: 4px;" placeholder="e.g. µmol.min^-1">
+      <label style="font-size: 13px; font-weight: bold; display: block; margin-top: 8px;">Y axis unit (v0):
+        <input type="text" id="y-unit-input" class="set-input" placeholder="e.g. µmol.min^-1">
       </label>
-    </div>
-    <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px;">
-      <button id="close-units-btn" class="secondary" style="width: auto; padding: 8px 15px;">Cancel</button>
-      <button id="apply-units-btn" class="action" style="width: auto; padding: 8px 15px;">Apply</button>
+    </fieldset>
+    <fieldset class="set-group">
+      <legend>Series colors</legend>
+      <div class="swatches"><span id="swatches" style="display: flex; gap: 4px;"></span>
+        <span id="palette-label" style="margin-left: auto; font-size: 12px; color: #666;"></span></div>
+      <div class="color-nav">
+        <button id="prev-colors-btn" class="secondary">◀ Previous</button>
+        <button id="random-colors-btn" class="secondary">🎲 Random colors</button>
+        <button id="next-colors-btn" class="secondary">Next ▶</button>
+      </div>
+      <p class="set-hint">Colors are applied to the plot right away: try them, then go back with ◀ Previous.</p>
+    </fieldset>
+    <fieldset class="set-group">
+      <legend>Residuals</legend>
+      <label style="font-size: 13px;">Cone width: ±
+        <input type="number" id="cone-input" min="0.5" max="100" step="1" style="width: 70px; padding: 4px;"> %
+        of the fitted value (default 10 %)
+      </label>
+      <label style="font-size: 13px; display: block; margin-top: 8px;">
+        <input type="checkbox" id="circles-input"> Circle in red the points outside the cone (outliers)
+      </label>
+      <p class="set-hint">Outliers stay in red in the printed table and in 'Exclude data', even when the circles are hidden.</p>
+    </fieldset>
+    <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px;">
+      <button id="close-settings-btn" class="secondary" style="width: auto; padding: 8px 15px;">Cancel</button>
+      <button id="apply-settings-btn" class="action" style="width: auto; padding: 8px 15px;">Apply</button>
     </div>
   </div>
 </div>
 
 <div class="header">
   <div class="title">MM-Fit</div>
-  <div class="subtitle">Michaelis-Menten enzyme kinetics analysis from <a href="https://github.com/JMB-Scripts/Michaelis-Menten" target="_blank" style="color: inherit; text-decoration: underline;">JMB-Scripts</a> <span class="version-badge">v6.7</span></div>
+  <div class="subtitle">Michaelis-Menten enzyme kinetics analysis from <a href="https://github.com/JMB-Scripts/Michaelis-Menten" target="_blank" style="color: inherit; text-decoration: underline;">JMB-Scripts</a> <span class="version-badge">v6.8</span></div>
 </div>
 
 <div class="layout">
@@ -201,7 +233,7 @@
     <button id="fit-btn" class="action">2- MM-Fit</button>
     <button id="lb-btn" class="action">3- LB plot</button>
     <button id="exclusion-btn" class="secondary">(4- Exclude data)</button>
-    <button id="units-btn" class="secondary">Set Units</button>
+    <button id="settings-btn" class="secondary">⚙ Settings</button>
     <button id="print-btn" class="utility">5- Print Report</button>
     <button id="howto-btn" class="action">How-To-Fit</button>
     <button id="reset-btn" class="warning" style="margin-top: 20px;">Reset</button>
@@ -244,7 +276,25 @@ y_unit = ""
 fits = {}
 
 MARKERS = ["circle", "diamond", "triangle-up", "square", "triangle-down", "star"]
-COLORS = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#8c564b"]
+# Palette (matplotlib tab10, as in the desktop version). "Random colors" shuffles it;
+# every palette drawn is kept in color_history to go back to a previous one.
+BASE_COLORS = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd",
+               "#8c564b", "#e377c2", "#7f7f7f", "#bcbd22", "#17becf"]
+COLORS = list(BASE_COLORS)
+color_history = [list(BASE_COLORS)]
+color_pos = 0
+
+# Settings: cone width (= outlier threshold, % of the fitted value) and red circles on the residuals
+cone_pct = 10.0
+show_circles = True
+last_plot = None          # "mm" or "lb": plot to draw again when the settings change
+
+def cone_frac(): return cone_pct / 100.0
+def pct_txt(): return f"{cone_pct:g}"
+
+def is_outlier(v_val, v_th):
+    """Outside the cone: |v - v_fit| > cone width x |v_fit| (as in v6.8)."""
+    return v_th != 0 and abs(v_val - v_th) > cone_frac() * abs(v_th)
 
 def michaelis_menten(s, vmax, km):
     return (vmax * s) / (km + s)
@@ -432,13 +482,13 @@ def open_exclusion_gui(e):
         for v in v_cols:
             is_ex = "checked" if data["Exclude"].get(v, [False]*rows)[i] else ""
             html += f"<td style='text-align:center;'><input type='checkbox' class='ex-cb' data-series='{v}' data-row='{i}' {is_ex}></td>"
-            # Red + bold if the point is outside the ±10% cone of the last fit (as in v6.7)
+            # Red + bold if the point is outside the cone of the last fit (as in v6.8)
             style = ""
             if v in fits:
                 vmax, km = fits[v]
                 s_val, v_val = data["[S]0"][i], data[v][i]
                 v_th = michaelis_menten(s_val, vmax, km) if (km + s_val) > 0 else 0
-                if v_th != 0 and abs(v_val - v_th) > 0.10 * abs(v_th):
+                if is_outlier(v_val, v_th):
                     style = " style='color:red; font-weight:bold;'"
             html += f"<td{style}>{fmt(data[v][i])}</td>"
         html += "</tr>"
@@ -462,7 +512,7 @@ def apply_exclusion(e):
     js("#exclusion-modal").classList.add("hidden")
     fit_data()
 
-# --- PRINTED REPORT TABLE (as in v6.7: red = outlier >10%, bold + * = excluded) ---
+# --- PRINTED REPORT TABLE (as in v6.8: red = outlier outside the cone, bold + * = excluded) ---
 def fmt_report(v):
     """3 significant figures; scientific notation outside 0.01–1000 (as in v6.7)."""
     try: v = float(v)
@@ -491,7 +541,7 @@ def build_print_table(e=None):
             if c in fits:
                 vmax, km = fits[c]
                 v_th = michaelis_menten(s_val, vmax, km) if (km + s_val) > 0 else 0
-                outlier = v_th > 0 and abs(v_val - v_th) > 0.10 * abs(v_th)
+                outlier = v_th > 0 and is_outlier(v_val, v_th)
             style = []
             if outlier: style.append("color:red")
             if outlier or excluded: style.append("font-weight:bold")
@@ -499,28 +549,87 @@ def build_print_table(e=None):
             html += f"<td{st}>{fmt_report(v_val)}{'*' if excluded else ''}</td>"
         html += "</tr>"
     html += "</tbody></table>"
-    html += "<div style='font-size:10px; margin-top:4px;'><span style='color:red; font-weight:bold;'>red</span> outlier (&gt;10%) &nbsp;&nbsp; <b>*</b> excluded</div>"
+    html += f"<div style='font-size:10px; margin-top:4px;'><span style='color:red; font-weight:bold;'>red</span> outlier (&gt;{pct_txt()}%) &nbsp;&nbsp; <b>*</b> excluded</div>"
     js("#print-table").innerHTML = html
 
 def print_report(e):
     build_print_table()
     window.print()
 
-def open_units_gui(e):
+# --- SETTINGS (units, colors, cone, outlier circles) ---
+settings_start_pos = 0
+
+def refresh_plot():
+    """Draw again the plot shown (MM or LB) with the current settings."""
+    if last_plot == "mm" and fits:
+        fit_data()
+    elif last_plot == "lb":
+        lb_plot(None)
+
+def set_color_pos(pos):
+    global color_pos, COLORS
+    color_pos = pos
+    COLORS = list(color_history[pos])
+
+def update_color_widgets():
+    n_series = len([c for c in data.keys() if c not in ("Exclude", "[S]0")]) or 6
+    n_series = min(n_series, len(COLORS))
+    js("#swatches").innerHTML = "".join(f"<span class='swatch' style='background:{COLORS[i]};'></span>" for i in range(n_series))
+    label = f"Colors {color_pos + 1} / {len(color_history)}" + (" (default)" if color_pos == 0 else "")
+    js("#palette-label").innerText = label
+    js("#prev-colors-btn").disabled = color_pos <= 0
+    js("#next-colors-btn").disabled = color_pos >= len(color_history) - 1
+
+def change_colors(step):
+    if step == "random":
+        colors = list(BASE_COLORS)
+        for _ in range(20):                  # a palette different from the current one
+            np.random.shuffle(colors)
+            if colors != COLORS:
+                break
+        color_history.append(colors)
+        set_color_pos(len(color_history) - 1)
+    else:
+        pos = color_pos + step
+        if 0 <= pos < len(color_history):
+            set_color_pos(pos)
+    update_color_widgets()
+    refresh_plot()                           # colors are applied right away, to try them
+
+def open_settings(e):
+    global settings_start_pos
+    settings_start_pos = color_pos
     js("#x-unit-input").value = x_unit
     js("#y-unit-input").value = y_unit
-    js("#units-modal").classList.remove("hidden")
+    js("#cone-input").value = pct_txt()
+    js("#circles-input").checked = show_circles
+    update_color_widgets()
+    js("#settings-modal").classList.remove("hidden")
 
-def apply_units(e):
-    global x_unit, y_unit
+def apply_settings(e):
+    global x_unit, y_unit, cone_pct, show_circles
     x_unit = js("#x-unit-input").value.strip()
     y_unit = js("#y-unit-input").value.strip()
-    js("#units-modal").classList.add("hidden")
-    if len(data.get("[S]0", [])) > 0:
-        fit_data()
+    try:
+        value = float(str(js("#cone-input").value).replace(",", "."))
+        if 0 < value <= 100:
+            cone_pct = value
+    except ValueError:
+        pass
+    show_circles = bool(js("#circles-input").checked)
+    js("#settings-modal").classList.add("hidden")
+    refresh_plot()
+
+def cancel_settings(e):
+    # Cancel: back to the colors used when the window was opened
+    js("#settings-modal").classList.add("hidden")
+    if color_pos != settings_start_pos:
+        set_color_pos(settings_start_pos)
+        refresh_plot()
 
 # --- MOTEUR DE FIT & PLOT ---
 def fit_data():
+    global last_plot
     series_list = selected_series()
     if not series_list: return
 
@@ -563,6 +672,8 @@ def fit_data():
 
     if not results: return
     fits.update({r["series"]: (r["vmax"], r["km"]) for r in results})
+    last_plot = "mm"
+    cone, pct = cone_frac(), pct_txt()
 
     traces = []
     nseries = len(results)
@@ -596,7 +707,7 @@ def fit_data():
         })
 
         residuals = v - michaelis_menten(s, r["vmax"], r["km"])
-        tolerance = 0.10 * michaelis_menten(s_plot, r["vmax"], r["km"])
+        tolerance = cone * np.abs(michaelis_menten(s_plot, r["vmax"], r["km"]))
         row, xaxis_name, yaxis_name = i + 2, "x2", f"y{i + 2}"     # residuals: x2, synced with the fit's x axis
         
         traces.append({
@@ -606,14 +717,14 @@ def fit_data():
             "xaxis": xaxis_name, "yaxis": yaxis_name,
         })
 
-        # Red circle around points outside the ±10% cone (as in v6.7)
-        out_mask = np.abs(residuals) > 0.10 * michaelis_menten(s, r["vmax"], r["km"])
-        if np.any(out_mask):
+        # Red circle around points outside the cone (can be hidden in Settings)
+        out_mask = np.abs(residuals) > cone * np.abs(michaelis_menten(s, r["vmax"], r["km"]))
+        if show_circles and np.any(out_mask):
             traces.append({
                 "x": s[out_mask].tolist(), "y": residuals[out_mask].tolist(), "type": "scatter", "mode": "markers",
                 "showlegend": False,
                 "marker": {"symbol": "circle-open", "size": 15, "color": "red", "line": {"color": "red", "width": 1.5}},
-                "hovertemplate": f"<b>Residual &gt;10%</b><br>[S]₀: %{{x:.2e}}{ux_str}<br>Res: %{{y:.2e}}{uy_str}<extra></extra>",
+                "hovertemplate": f"<b>Residual &gt;{pct}%</b><br>[S]₀: %{{x:.2e}}{ux_str}<br>Res: %{{y:.2e}}{uy_str}<extra></extra>",
                 "xaxis": xaxis_name, "yaxis": yaxis_name,
             })
 
@@ -632,13 +743,13 @@ def fit_data():
                 "hovertemplate": f"<b>Excluded Residual</b><br>[S]₀: %{{x:.2e}}{ux_str}<br>Res: %{{y:.2e}}{uy_str}<extra></extra>",
                 "xaxis": xaxis_name, "yaxis": yaxis_name,
             })
-            out_ex = np.abs(res_ex) > 0.10 * michaelis_menten(r["s_excluded"], r["vmax"], r["km"])
-            if np.any(out_ex):
+            out_ex = np.abs(res_ex) > cone * np.abs(michaelis_menten(r["s_excluded"], r["vmax"], r["km"]))
+            if show_circles and np.any(out_ex):
                 traces.append({
                     "x": r["s_excluded"][out_ex].tolist(), "y": res_ex[out_ex].tolist(), "type": "scatter", "mode": "markers",
                     "showlegend": False, "opacity": 0.7,
                     "marker": {"symbol": "circle-open", "size": 15, "color": "red", "line": {"color": "red", "width": 1.5}},
-                    "hovertemplate": f"<b>Excluded Residual &gt;10%</b><br>[S]₀: %{{x:.2e}}{ux_str}<br>Res: %{{y:.2e}}{uy_str}<extra></extra>",
+                    "hovertemplate": f"<b>Excluded Residual &gt;{pct}%</b><br>[S]₀: %{{x:.2e}}{ux_str}<br>Res: %{{y:.2e}}{uy_str}<extra></extra>",
                     "xaxis": xaxis_name, "yaxis": yaxis_name,
                     })
         
@@ -702,8 +813,10 @@ def fit_data():
 
 
 def lb_plot(e):
+    global last_plot
     series_list = selected_series()
     if not series_list: return
+    last_plot = "lb"
 
     global x_unit, y_unit
     ux = format_units_html(x_unit)
@@ -775,9 +888,10 @@ def lb_plot(e):
     js("#summary").innerHTML = summary
 
 def reset(e):
-    global x_unit, y_unit
+    global x_unit, y_unit, last_plot
     data.clear()
     fits.clear()
+    last_plot = None
     data.update({"Exclude": {}, "[S]0": []})
     x_unit, y_unit = "", ""
     render_series()
@@ -789,6 +903,8 @@ def reset(e):
 # [Le code de how_to_fit_plot reste identique]
 def how_to_fit_plot(e):
     """Simulation pédagogique : Minimisation globale et trajectoire des paramètres"""
+    global last_plot
+    last_plot = None
     try:
         np.random.seed(42)
         s_data = np.linspace(0, 25, 15)
@@ -910,9 +1026,12 @@ js("#lb-btn").addEventListener("click", create_proxy(lb_plot))
 js("#exclusion-btn").addEventListener("click", create_proxy(open_exclusion_gui))
 js("#apply-exclusion-btn").addEventListener("click", create_proxy(apply_exclusion))
 js("#close-exclusion-btn").addEventListener("click", create_proxy(lambda e: js("#exclusion-modal").classList.add("hidden")))
-js("#units-btn").addEventListener("click", create_proxy(open_units_gui))
-js("#apply-units-btn").addEventListener("click", create_proxy(apply_units))
-js("#close-units-btn").addEventListener("click", create_proxy(lambda e: js("#units-modal").classList.add("hidden")))
+js("#settings-btn").addEventListener("click", create_proxy(open_settings))
+js("#apply-settings-btn").addEventListener("click", create_proxy(apply_settings))
+js("#close-settings-btn").addEventListener("click", create_proxy(cancel_settings))
+js("#prev-colors-btn").addEventListener("click", create_proxy(lambda e: change_colors(-1)))
+js("#next-colors-btn").addEventListener("click", create_proxy(lambda e: change_colors(1)))
+js("#random-colors-btn").addEventListener("click", create_proxy(lambda e: change_colors("random")))
 js("#print-btn").addEventListener("click", create_proxy(print_report))
 window.addEventListener("beforeprint", create_proxy(build_print_table))
 js("#reset-btn").addEventListener("click", create_proxy(reset))
